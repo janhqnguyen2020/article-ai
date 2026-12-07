@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+html,
+body {
+  @apply bg-slate-50 text-slate-800 antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  html,
+  body {
+    @apply bg-slate-900 text-slate-100;
+  }
+}

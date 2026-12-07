@@ -1,0 +1,33 @@
+# Node / WXT
+node_modules/
+.output/
+.wxt/
+*.zip
+
+# Python (backend)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.db
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Generic build output and logs
+dist/
+build/
+*.log
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
