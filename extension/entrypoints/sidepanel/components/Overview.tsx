@@ -1,13 +1,21 @@
-import type { ExtractedArticle } from '../types';
+import type { ExtractedArticle, SummaryResponse } from '../types';
 import { Card } from './Card';
 
-/** Reading stats. In Phase 3 this will also show the AI-generated main idea. */
-export function Overview({ article }: { article: ExtractedArticle }) {
+interface Props {
+  article: ExtractedArticle;
+  /** When present, show the backend's counts (same 220 wpm rule, computed server-side). */
+  summary?: SummaryResponse;
+}
+
+/** Reading stats for the extracted article. */
+export function Overview({ article, summary }: Props) {
+  const minutes = summary?.reading_time_minutes ?? article.readingTimeMinutes;
+  const words = summary?.word_count ?? article.wordCount;
   return (
     <Card title="Overview">
       <dl className="grid grid-cols-2 gap-3">
-        <Stat label="Reading time" value={`${article.readingTimeMinutes} min`} />
-        <Stat label="Words" value={article.wordCount.toLocaleString()} />
+        <Stat label="Reading time" value={`${minutes} min`} />
+        <Stat label="Words" value={words.toLocaleString()} />
       </dl>
       {article.excerpt && (
         <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{article.excerpt}</p>

@@ -1,4 +1,4 @@
-/** An article extracted from the active tab. This is what we'll send to the backend in Phase 2. */
+/** An article extracted from the active tab. Converted to a SummarizeRequest for the backend. */
 export interface ExtractedArticle {
   url: string;
   title: string;
@@ -31,5 +31,60 @@ export class ExtractionError extends Error {
   ) {
     super(message);
     this.name = 'ExtractionError';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Backend API contract. Mirrors backend/app/schemas/article.py. Keep in sync.
+// ---------------------------------------------------------------------------
+
+/** POST /api/summarize request body. The backend rejects unknown fields. */
+export interface SummarizeRequest {
+  url: string;
+  title: string;
+  content: string;
+  word_count: number;
+}
+
+export interface VocabularyTerm {
+  term: string;
+  definition: string;
+  example: string | null;
+}
+
+/** POST /api/summarize response body. */
+export interface SummaryResponse {
+  main_idea: string;
+  key_points: string[];
+  vocabulary: VocabularyTerm[];
+  word_count: number;
+  reading_time_minutes: number;
+  /** True if the article was too long and only its beginning was summarized. */
+  truncated: boolean;
+  provider: string;
+  model: string;
+}
+
+export type SummaryErrorKind =
+  | 'offline' // backend not reachable (not running, wrong URL, CORS)
+  | 'timeout' // no response in time
+  | 'rate-limit' // 429: busy or out of credits
+  | 'invalid-request' // 422: backend rejected the article
+  | 'server' // 5xx from the backend or AI provider
+  | 'bad-response'; // 200 but the body didn't match SummaryResponse
+
+export class SummaryError extends Error {
+  constructor(
+    public kind: SummaryErrorKind,
+    message: string,
+    public status?: number,
+  ) {
+    super(message);
+    this.name = 'SummaryError';
+  }
+
+  /** Whether trying again might help. */
+  get retryable(): boolean {
+    return this.kind !== 'invalid-request';
   }
 }

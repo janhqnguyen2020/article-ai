@@ -2,13 +2,39 @@
 
 A Chrome extension that helps you understand webpages: main idea, reading time, key points, vocabulary, quizzes, and flashcards in plain English.
 
-**Status: Milestone 1.** The extension opens a side panel, extracts the article from the active tab with Mozilla Readability, and shows the title, word count, reading time, and extracted text. No AI yet.
+**Status: Milestone 3.** The extension extracts the article from the active tab. Clicking **Summarize Article** sends it to the FastAPI backend, which asks OpenAI for a main idea, key points, and vocabulary and shows them in the side panel.
 
 ```
 article-ai/
 ├── extension/   Chrome extension (WXT + React + TypeScript + Tailwind)
-└── backend/     FastAPI + OpenAI (Phase 2, not created yet)
+└── backend/     FastAPI + OpenAI (the API key lives only here)
 ```
+
+## Quick start (both halves)
+
+**1. Backend** (terminal 1, from `article-ai/backend/`). Requires Python 3.11+.
+
+```bash
+python -m venv .venv                       # first time only
+.venv/Scripts/python -m pip install -r requirements.txt   # first time only (macOS/Linux: .venv/bin/python)
+cp .env.example .env                       # first time only; then edit .env
+.venv/Scripts/python -m uvicorn app.main:app --reload
+```
+
+In `backend/.env`, set `AI_PROVIDER=openai` and `OPENAI_API_KEY=...` for real summaries, or keep `AI_PROVIDER=mock` for free, fake ones. Check it at http://localhost:8000/api/health (interactive docs at http://localhost:8000/docs).
+
+**2. Extension** (terminal 2, from `article-ai/extension/`):
+
+```bash
+npm install     # first time only
+npm run dev     # opens Chrome with the extension loaded
+```
+
+Open an article, click the toolbar icon, then **Summarize Article**.
+
+The extension calls `http://localhost:8000` by default. To use a different backend, create `extension/.env` with `WXT_API_BASE_URL=https://your-backend.example.com`.
+
+**Tests:** `npm test` (extension, Vitest) and `.venv/Scripts/python -m pytest -q` (backend).
 
 ## Run the extension locally
 
@@ -66,6 +92,12 @@ The extension doesn't read browsing history and only reads a page when the panel
 | `entrypoints/sidepanel/services/readingTime.ts` | Word count and reading-time math |
 | `entrypoints/sidepanel/types.ts` | `ExtractedArticle` (the future backend request payload) and error types |
 | `entrypoints/sidepanel/components/` | `Header`, `Overview`, `ArticleText`, `LoadingState`, `ErrorState`, `Card` |
+| `entrypoints/sidepanel/services/api.ts` | Backend client: builds the request, timeout, error messages, response validation |
+| `entrypoints/sidepanel/services/summaryStore.ts` | Per-article summary cache: one request per article, survives tab switches |
+| `entrypoints/sidepanel/hooks/useSummary.ts` | Connects the summary store to React |
+| `entrypoints/sidepanel/components/SummarySection.tsx` | Summarize button, loading skeleton, errors with retry, and results |
+| `entrypoints/sidepanel/components/KeyPoints.tsx`, `Vocabulary.tsx`, `SummarizeButton.tsx` | Summary UI pieces |
+| `entrypoints/sidepanel/services/*.test.ts` | Vitest unit tests |
 | `scripts/generate-icons.mjs` | Generates the PNG toolbar icons without extra dependencies |
 
 ## Manual test checklist
@@ -78,9 +110,9 @@ The extension doesn't read browsing history and only reads a page when the panel
 
 ## Roadmap
 
-1. ✅ Extension foundation (this milestone)
-2. FastAPI backend + OpenAI `/api/summarize`
-3. Show the main idea, key points, and vocabulary in the panel
+1. ✅ Extension foundation
+2. ✅ FastAPI backend + OpenAI `/api/summarize`
+3. ✅ Show the main idea, key points, and vocabulary in the panel
 4. Quizzes, flashcards, Explain Simply, Ask AI
 5. Sharing, export, saved articles (SQLite)
 6. Testing, deployment, Web Store
